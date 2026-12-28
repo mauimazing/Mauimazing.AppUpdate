@@ -47,7 +47,7 @@
 	<ItemGroup>
 		<!--
 			The sample references the library source so you can test changes straight away.
-			In your own app, install the NuGet package instead: dotnet add package Mauimazing.AppUpdate
+			In your own app, install the NuGet package instead: dotnet add package Com.Mauimazing.AppUpdate
 		-->
 		<ProjectReference Include="..\..\src\Mauimazing.AppUpdate\Mauimazing.AppUpdate.csproj" />
 	</ItemGroup>

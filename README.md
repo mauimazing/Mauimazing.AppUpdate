@@ -1,6 +1,6 @@
 # Mauimazing.AppUpdate
 
-[![NuGet](https://img.shields.io/nuget/v/Mauimazing.AppUpdate)](https://www.nuget.org/packages/Mauimazing.AppUpdate)
+[![NuGet](https://img.shields.io/nuget/v/Com.Mauimazing.AppUpdate)](https://www.nuget.org/packages/Com.Mauimazing.AppUpdate)
 [![CI](https://github.com/mauimazing/Mauimazing.AppUpdate/actions/workflows/ci.yml/badge.svg)](https://github.com/mauimazing/Mauimazing.AppUpdate/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-MIT-blue)](https://github.com/mauimazing/Mauimazing.AppUpdate/blob/main/LICENSE)
 
@@ -38,7 +38,7 @@ The [`samples`](https://github.com/mauimazing/Mauimazing.AppUpdate/tree/main/sam
 ## Installation
 
 ```shell
-dotnet add package Mauimazing.AppUpdate
+dotnet add package Com.Mauimazing.AppUpdate
 ```
 
 Register the plugin in `MauiProgram.cs`:
