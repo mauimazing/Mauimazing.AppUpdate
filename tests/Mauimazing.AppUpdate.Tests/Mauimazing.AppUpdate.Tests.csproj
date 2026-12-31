@@ -17,6 +17,7 @@
 
 	<ItemGroup>
 		<Using Include="Microsoft.Extensions.DependencyInjection" />
+		<Using Include="Microsoft.Maui.ApplicationModel" />
 		<Using Include="Microsoft.Maui.Hosting" />
 		<Using Include="Xunit" />
 	</ItemGroup>

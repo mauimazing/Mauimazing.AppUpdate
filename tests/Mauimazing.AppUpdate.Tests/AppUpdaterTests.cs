@@ -39,8 +39,41 @@ public sealed class AppUpdaterTests : IDisposable
 		Assert.Same(fake, services.GetRequiredService<IAppUpdater>());
 	}
 
+	[Fact]
+	public async Task CheckForUpdateAsync_CanceledToken_ReturnsCanceledTask()
+	{
+		var task = AppUpdater.Default.CheckForUpdateAsync(new CancellationToken(canceled: true));
+
+		Assert.True(task.IsCanceled);
+		await Assert.ThrowsAnyAsync<OperationCanceledException>(() => task);
+	}
+
+	[Fact]
+	public async Task CheckForUpdateAsync_OnPlatformNeutralTarget_ThrowsFeatureNotSupported() =>
+		await Assert.ThrowsAsync<FeatureNotSupportedException>(() =>
+			AppUpdater.Default.CheckForUpdateAsync(TestContext.Current.CancellationToken));
+
+	[Fact]
+	public async Task StartUpdateAsync_CanceledToken_ReturnsCanceledTask()
+	{
+		var task = AppUpdater.Default.StartUpdateAsync(new CancellationToken(canceled: true));
+
+		Assert.True(task.IsCanceled);
+		await Assert.ThrowsAnyAsync<OperationCanceledException>(() => task);
+	}
+
+	[Fact]
+	public async Task StartUpdateAsync_OnPlatformNeutralTarget_ThrowsFeatureNotSupported() =>
+		await Assert.ThrowsAsync<FeatureNotSupportedException>(() =>
+			AppUpdater.Default.StartUpdateAsync(TestContext.Current.CancellationToken));
+
 	private sealed class FakeAppUpdater : IAppUpdater
 	{
 		public bool IsSupported => true;
+
+		public Task<AppUpdateInfo> CheckForUpdateAsync(CancellationToken cancellationToken = default) =>
+			Task.FromResult(new AppUpdateInfo { Status = AppUpdateStatus.UpToDate });
+
+		public Task StartUpdateAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
 	}
 }

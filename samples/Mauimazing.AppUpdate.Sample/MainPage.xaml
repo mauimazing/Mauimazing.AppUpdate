@@ -51,7 +51,7 @@
     <ScrollView>
         <VerticalStackLayout Padding="20" Spacing="16" MaximumWidthRequest="720">
 
-            <Label Text="This app shows what Mauimazing.AppUpdate detects on your device." />
+            <Label Text="This app asks the store for an update of itself with Mauimazing.AppUpdate, starts the update and shows what the plugin detects on your device." />
 
             <Border Style="{StaticResource Card}">
                 <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="16" RowSpacing="4">
@@ -82,6 +82,57 @@
                            Grid.Row="1"
                            Text="{Binding StatusDetail}" />
                 </Grid>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="16">
+                    <VerticalStackLayout Spacing="2">
+                        <Label Text="Check for an update" Style="{StaticResource CardTitle}" />
+                        <Label Text="Calls appUpdater.CheckForUpdateAsync() and shows every member of the AppUpdateInfo that comes back." Style="{StaticResource Caption}" />
+                    </VerticalStackLayout>
+
+                    <Button Text="Check for an update" Command="{Binding CheckCommand}" />
+
+                    <Grid ColumnDefinitions="Auto,*">
+                        <ActivityIndicator IsRunning="{Binding IsChecking}"
+                                           IsVisible="{Binding IsChecking}"
+                                           WidthRequest="20"
+                                           HeightRequest="20"
+                                           Margin="0,0,12,0" />
+                        <Label Grid.Column="1" Text="{Binding CheckStatus}" VerticalOptions="Center" />
+                    </Grid>
+
+                    <VerticalStackLayout Spacing="10" BindableLayout.ItemsSource="{Binding CheckRows}">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="local:ResultRow">
+                                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                                    <Label Text="{Binding Name}" Style="{StaticResource Code}" />
+                                    <Label Grid.Column="1" Text="{Binding Value}" Style="{StaticResource CodeResult}" />
+                                </Grid>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </VerticalStackLayout>
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="16">
+                    <VerticalStackLayout Spacing="2">
+                        <Label Text="Immediate update" Style="{StaticResource CardTitle}" />
+                        <Label Text="Calls appUpdater.StartUpdateAsync(). Google Play covers the app, installs the new version and restarts the app. The button is on while the last check allows an immediate update." Style="{StaticResource Caption}" />
+                    </VerticalStackLayout>
+
+                    <Button Text="{Binding StartText}" Command="{Binding StartCommand}" />
+
+                    <Grid ColumnDefinitions="Auto,*">
+                        <ActivityIndicator IsRunning="{Binding IsUpdating}"
+                                           IsVisible="{Binding IsUpdating}"
+                                           WidthRequest="20"
+                                           HeightRequest="20"
+                                           Margin="0,0,12,0" />
+                        <Label Grid.Column="1" Text="{Binding UpdateStatus}" VerticalOptions="Center" />
+                    </Grid>
+                </VerticalStackLayout>
             </Border>
 
             <Border Style="{StaticResource Card}">
