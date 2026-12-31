@@ -67,6 +67,34 @@ public sealed class AppUpdaterTests : IDisposable
 		await Assert.ThrowsAsync<FeatureNotSupportedException>(() =>
 			AppUpdater.Default.StartUpdateAsync(TestContext.Current.CancellationToken));
 
+	[Fact]
+	public async Task DownloadUpdateAsync_CanceledToken_ReturnsCanceledTask()
+	{
+		var task = AppUpdater.Default.DownloadUpdateAsync(cancellationToken: new CancellationToken(canceled: true));
+
+		Assert.True(task.IsCanceled);
+		await Assert.ThrowsAnyAsync<OperationCanceledException>(() => task);
+	}
+
+	[Fact]
+	public async Task DownloadUpdateAsync_OnPlatformNeutralTarget_ThrowsFeatureNotSupported() =>
+		await Assert.ThrowsAsync<FeatureNotSupportedException>(() =>
+			AppUpdater.Default.DownloadUpdateAsync(cancellationToken: TestContext.Current.CancellationToken));
+
+	[Fact]
+	public async Task InstallUpdateAsync_CanceledToken_ReturnsCanceledTask()
+	{
+		var task = AppUpdater.Default.InstallUpdateAsync(new CancellationToken(canceled: true));
+
+		Assert.True(task.IsCanceled);
+		await Assert.ThrowsAnyAsync<OperationCanceledException>(() => task);
+	}
+
+	[Fact]
+	public async Task InstallUpdateAsync_OnPlatformNeutralTarget_ThrowsFeatureNotSupported() =>
+		await Assert.ThrowsAsync<FeatureNotSupportedException>(() =>
+			AppUpdater.Default.InstallUpdateAsync(TestContext.Current.CancellationToken));
+
 	private sealed class FakeAppUpdater : IAppUpdater
 	{
 		public bool IsSupported => true;
@@ -75,5 +103,9 @@ public sealed class AppUpdaterTests : IDisposable
 			Task.FromResult(new AppUpdateInfo { Status = AppUpdateStatus.UpToDate });
 
 		public Task StartUpdateAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+		public Task DownloadUpdateAsync(IProgress<double>? progress = null, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
+		public Task InstallUpdateAsync(CancellationToken cancellationToken = default) => Task.CompletedTask;
 	}
 }

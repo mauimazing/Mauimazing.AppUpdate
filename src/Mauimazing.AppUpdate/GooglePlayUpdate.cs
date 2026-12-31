@@ -26,11 +26,9 @@ internal static class GooglePlayUpdate
 
 	private const int UpdateTriggeredByApp = 3;
 
-	private const int InstallStatusDownloaded = 11;
-
 	public static AppUpdateInfo CreateInfo(
 		int availability,
-		int installStatus,
+		GooglePlayInstallStatus installStatus,
 		int versionCode,
 		int? stalenessDays,
 		int priority,
@@ -38,7 +36,7 @@ internal static class GooglePlayUpdate
 		bool isFlexibleAllowed,
 		bool isInstalledByPlayStore)
 	{
-		if (availability == UpdateNotAvailable)
+		if (availability == UpdateNotAvailable && installStatus != GooglePlayInstallStatus.Downloaded)
 		{
 			return isInstalledByPlayStore
 				? new AppUpdateInfo { Status = AppUpdateStatus.UpToDate }
@@ -52,7 +50,7 @@ internal static class GooglePlayUpdate
 		return new AppUpdateInfo
 		{
 			Status = status,
-			AvailableBuild = versionCode.ToString(CultureInfo.InvariantCulture),
+			AvailableBuild = versionCode > 0 ? versionCode.ToString(CultureInfo.InvariantCulture) : null,
 			DaysAvailable = stalenessDays,
 			Priority = status == AppUpdateStatus.Available ? priority : null,
 			IsImmediateAllowed = isImmediateAllowed,
@@ -62,16 +60,25 @@ internal static class GooglePlayUpdate
 
 	public static void ThrowIfNotStartable(AppUpdateInfo info)
 	{
-		if (info.Status == AppUpdateStatus.UpToDate)
-		{
-			throw new AppUpdateException(AppUpdateError.UpdateNotAvailable, "Google Play has no update for this app.");
-		}
+		ThrowIfUpToDate(info);
 
 		if (!info.IsImmediateAllowed)
 		{
 			throw new AppUpdateException(
 				AppUpdateError.UpdateNotAllowed,
 				$"Google Play doesn't allow an immediate update right now. Check {nameof(AppUpdateInfo)}.{nameof(AppUpdateInfo.IsImmediateAllowed)} first.");
+		}
+	}
+
+	public static void ThrowIfNotDownloadable(AppUpdateInfo info)
+	{
+		ThrowIfUpToDate(info);
+
+		if (!info.IsFlexibleAllowed)
+		{
+			throw new AppUpdateException(
+				AppUpdateError.UpdateNotAllowed,
+				$"Google Play doesn't allow a flexible update right now. Check {nameof(AppUpdateInfo)}.{nameof(AppUpdateInfo.IsFlexibleAllowed)} first.");
 		}
 	}
 
@@ -90,6 +97,19 @@ internal static class GooglePlayUpdate
 
 			default:
 				throw new AppUpdateException(AppUpdateError.Unknown, $"Google Play couldn't run the update. (Google Play result {resultCode})");
+		}
+	}
+
+	public static bool IsReadyToInstall(GooglePlayInstallStatus installStatus) =>
+		installStatus is GooglePlayInstallStatus.Downloaded or GooglePlayInstallStatus.Installing;
+
+	public static void ThrowIfNotInstallable(GooglePlayInstallStatus installStatus)
+	{
+		if (!IsReadyToInstall(installStatus))
+		{
+			throw new AppUpdateException(
+				AppUpdateError.UpdateNotDownloaded,
+				$"The update isn't downloaded. Call {nameof(IAppUpdater.DownloadUpdateAsync)} first. (Google Play install status {(int)installStatus})");
 		}
 	}
 
@@ -132,9 +152,17 @@ internal static class GooglePlayUpdate
 	public static AppUpdateException CreateNoAnswerException(Exception cause) =>
 		new(AppUpdateError.StoreUnavailable, $"The Play Store doesn't answer. ({cause.GetType().Name}: {cause.Message})", cause);
 
-	private static AppUpdateStatus GetStatus(int availability, int installStatus) => availability switch
+	private static void ThrowIfUpToDate(AppUpdateInfo info)
 	{
-		UpdateAvailable or UpdateTriggeredByApp when installStatus == InstallStatusDownloaded => AppUpdateStatus.Downloaded,
+		if (info.Status == AppUpdateStatus.UpToDate)
+		{
+			throw new AppUpdateException(AppUpdateError.UpdateNotAvailable, "Google Play has no update for this app.");
+		}
+	}
+
+	private static AppUpdateStatus GetStatus(int availability, GooglePlayInstallStatus installStatus) => availability switch
+	{
+		_ when installStatus == GooglePlayInstallStatus.Downloaded => AppUpdateStatus.Downloaded,
 		UpdateAvailable => AppUpdateStatus.Available,
 		UpdateTriggeredByApp => AppUpdateStatus.InProgress,
 		_ => throw new AppUpdateException(AppUpdateError.Unknown, $"Google Play couldn't say whether it has an update. (availability {availability})"),

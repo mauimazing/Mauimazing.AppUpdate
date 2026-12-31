@@ -13,7 +13,8 @@ Learn more at [mauimazing.com/docs/plugins/app-update](https://mauimazing.com/do
 
 - **Check for an update.** `CheckForUpdateAsync` asks Google Play and returns the build of the update, for how many days it has been available, and the priority that you gave the release.
 - **Immediate update.** `StartUpdateAsync` hands over to Google Play, which covers the app, installs the new version and restarts the app.
-- **Resume an update.** The check reports an update that the user left halfway, and `StartUpdateAsync` resumes it.
+- **Flexible update.** `DownloadUpdateAsync` downloads the update while the user keeps using the app and reports the progress. `InstallUpdateAsync` installs it at a moment that your app chooses.
+- **Resume an update.** The check reports an update that isn't finished or not installed. `StartUpdateAsync` resumes an immediate update, and `DownloadUpdateAsync` joins a running download.
 - **A declined update is a cancellation.** A user who declines gives an `OperationCanceledException`, like every other canceled operation in your app.
 - **Errors with a cause.** A build that didn't come from Google Play gives an `AppUpdateException` that says so, and so does a Play Store that doesn't answer.
 - **No UI and no policy.** Your app writes the update message and decides whether an old version may still run.
@@ -36,13 +37,14 @@ Updates work on Android devices with the Play Store. On iOS, Mac Catalyst and Wi
 
 ## Demo
 
-The [`samples`](https://github.com/mauimazing/Mauimazing.AppUpdate/tree/main/samples) folder has a .NET MAUI app for Android, iOS, Mac Catalyst and Windows that asks Google Play for an update of itself, starts it and shows what the plugin detects on your device. The [sample README](https://github.com/mauimazing/Mauimazing.AppUpdate/blob/main/samples/README.md) explains how to run it on each platform.
+The [`samples`](https://github.com/mauimazing/Mauimazing.AppUpdate/tree/main/samples) folder has a .NET MAUI app for Android, iOS, Mac Catalyst and Windows that asks Google Play for an update of itself, starts or downloads it and shows what the plugin detects on your device. The [sample README](https://github.com/mauimazing/Mauimazing.AppUpdate/blob/main/samples/README.md) explains how to run it on each platform.
 
 ## Guides
 
 - [Installation](https://mauimazing.com/docs/plugins/app-update/installation), the package and the registration
 - [Check for updates](https://mauimazing.com/docs/plugins/app-update/check-for-updates), when to ask and what Google Play answers
 - [Install an immediate update](https://mauimazing.com/docs/plugins/app-update/install-an-immediate-update), the start, the restart and an update that the user left halfway
+- [Install a flexible update](https://mauimazing.com/docs/plugins/app-update/install-a-flexible-update), the download with its progress, the installation and an update that is still waiting
 - [Test updates](https://mauimazing.com/docs/plugins/app-update/test-updates), internal app sharing and what a test build needs
 
 ## Installation
@@ -114,7 +116,33 @@ catch (AppUpdateException exception)
 }
 ```
 
-Google Play restarts the app on the new version, so the call usually doesn't return. Save the state of your app before it. When the check reports `AppUpdateStatus.InProgress`, the same call resumes the update.
+Google Play restarts the app on the new version, so the call usually doesn't return. Save the state of your app before it. When the user leaves the update halfway, the check reports `AppUpdateStatus.InProgress`, and the same call resumes it.
+
+### Download and install a flexible update
+
+`DownloadUpdateAsync` completes when the update is downloaded, and `InstallUpdateAsync` installs it:
+
+```csharp
+try
+{
+    await appUpdater.DownloadUpdateAsync(new Progress<double>(share => DownloadProgress = share));
+
+    if (await AskToRestartAsync())
+    {
+        await appUpdater.InstallUpdateAsync();
+    }
+}
+catch (OperationCanceledException)
+{
+    // The user declined the update or canceled its download.
+}
+catch (AppUpdateException exception)
+{
+    // exception.Error tells you why Google Play couldn't download or install the update.
+}
+```
+
+`DownloadProgress` and `AskToRestartAsync` stand for your own page. Google Play restarts the app during the installation, so save its state before. A downloaded update also waits for the next app start: the check then reports `AppUpdateStatus.Downloaded`, and your app calls `InstallUpdateAsync` alone.
 
 ### Use it without dependency injection
 

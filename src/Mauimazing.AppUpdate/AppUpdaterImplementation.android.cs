@@ -51,6 +51,68 @@ internal sealed partial class AppUpdaterImplementation
 		GooglePlayUpdate.ThrowIfNotCompleted(await screen.WaitForResultAsync(cancellationToken).ConfigureAwait(false));
 	}
 
+	private static async partial Task DownloadUpdateOnPlatformAsync(IProgress<double>? progress, CancellationToken cancellationToken)
+	{
+		var manager = AppUpdateManagerFactory.Create(Android.App.Application.Context);
+		var download = new GooglePlayDownload(progress);
+		var listener = new GooglePlayDownloadListener(download);
+
+		manager.RegisterListener(listener);
+
+		try
+		{
+			using var update = await RequestUpdateAsync(manager, cancellationToken).ConfigureAwait(false);
+			var info = CreateInfo(update);
+
+			var screen = await MainThread.InvokeOnMainThreadAsync(() =>
+			{
+				cancellationToken.ThrowIfCancellationRequested();
+
+				if (download.TryJoin((GooglePlayInstallStatus)update.InstallStatus(), update.BytesDownloaded(), update.TotalBytesToDownload()))
+				{
+					return null;
+				}
+
+				GooglePlayUpdate.ThrowIfNotDownloadable(info);
+				download.Restart();
+
+				return GooglePlayScreen.Open(manager, update, AppUpdateType.Flexible);
+			}).ConfigureAwait(false);
+
+			if (screen is not null)
+			{
+				GooglePlayUpdate.ThrowIfNotCompleted(await screen.WaitForResultAsync(cancellationToken).ConfigureAwait(false));
+			}
+
+			await download.WaitForEndAsync(cancellationToken).ConfigureAwait(false);
+		}
+		finally
+		{
+			manager.UnregisterListener(listener);
+		}
+	}
+
+	private static async partial Task InstallUpdateOnPlatformAsync(CancellationToken cancellationToken)
+	{
+		var manager = AppUpdateManagerFactory.Create(Android.App.Application.Context);
+
+		using (var update = await RequestUpdateAsync(manager, cancellationToken).ConfigureAwait(false))
+		{
+			GooglePlayUpdate.ThrowIfNotInstallable((GooglePlayInstallStatus)update.InstallStatus());
+		}
+
+		cancellationToken.ThrowIfCancellationRequested();
+
+		try
+		{
+			await manager.CompleteUpdate().AsAsync().WaitAsync(cancellationToken).ConfigureAwait(false);
+		}
+		catch (Java.Lang.Throwable throwable)
+		{
+			throw GooglePlayFailure.CreateException(throwable);
+		}
+	}
+
 	private static async Task<PlayUpdateInfo> RequestUpdateAsync(IAppUpdateManager manager, CancellationToken cancellationToken)
 	{
 		try
@@ -69,7 +131,7 @@ internal sealed partial class AppUpdaterImplementation
 	private static AppUpdateInfo CreateInfo(PlayUpdateInfo update) =>
 		GooglePlayUpdate.CreateInfo(
 			availability: update.UpdateAvailability(),
-			installStatus: update.InstallStatus(),
+			installStatus: (GooglePlayInstallStatus)update.InstallStatus(),
 			versionCode: update.AvailableVersionCode(),
 			stalenessDays: update.ClientVersionStalenessDays()?.IntValue(),
 			priority: update.UpdatePriority(),

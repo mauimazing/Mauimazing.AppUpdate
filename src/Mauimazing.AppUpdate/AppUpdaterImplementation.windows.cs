@@ -9,4 +9,10 @@ internal sealed partial class AppUpdaterImplementation
 
 	private static partial Task StartUpdateOnPlatformAsync(CancellationToken cancellationToken) =>
 		Task.FromException(new FeatureNotSupportedException("The plugin asks no app store on this platform."));
+
+	private static partial Task DownloadUpdateOnPlatformAsync(IProgress<double>? progress, CancellationToken cancellationToken) =>
+		Task.FromException(new FeatureNotSupportedException("The plugin asks no app store on this platform."));
+
+	private static partial Task InstallUpdateOnPlatformAsync(CancellationToken cancellationToken) =>
+		Task.FromException(new FeatureNotSupportedException("The plugin asks no app store on this platform."));
 }

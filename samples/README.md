@@ -1,12 +1,13 @@
 # Mauimazing.AppUpdate sample app
 
-A small .NET MAUI app for Android, iOS, Mac Catalyst and Windows that asks Google Play for an update of itself with Mauimazing.AppUpdate, starts the update and shows what the plugin detects on your device. Use it to try the plugin before you add it to your own app, or to test changes to the library. It references the library source, so every change under `src/` shows up the next time you run it.
+A small .NET MAUI app for Android, iOS, Mac Catalyst and Windows that asks Google Play for an update of itself with Mauimazing.AppUpdate, starts or downloads the update and shows what the plugin detects on your device. Use it to try the plugin before you add it to your own app, or to test changes to the library. It references the library source, so every change under `src/` shows up the next time you run it.
 
 ## What it shows
 
 - **Update support:** whether an update can arrive on this device (`IAppUpdater.IsSupported`). The value is `true` on Android when the Play Store is installed and turned on, and `false` on every other platform.
 - **Check for an update:** a button that asks Google Play (`IAppUpdater.CheckForUpdateAsync`), and every member of the `AppUpdateInfo` that comes back. An error is shown as it is, with its `AppUpdateError` and its message.
 - **Immediate update:** a button that starts the update or resumes one that isn't finished (`IAppUpdater.StartUpdateAsync`). It is on while the last check allows an immediate update. The page also shows how the call ended: completed, canceled or with an error.
+- **Flexible update:** a button that downloads the update or joins its download (`IAppUpdater.DownloadUpdateAsync`), a progress bar, and a button that installs the downloaded update (`IAppUpdater.InstallUpdateAsync`). The download button follows the last check. The install button is on after a download, and after a check that reports a downloaded update.
 - **API:** the calls the app makes and what they return on this device: the injected `IAppUpdater`, the static `AppUpdater.Default`, and a check that both return the same instance.
 - **Device:** platform, OS version, model, idiom and whether it runs on a physical device or an emulator/simulator.
 
@@ -17,7 +18,7 @@ The interesting code is in two files:
 | File | What it does |
 | ---- | ------------ |
 | [`MauiProgram.cs`](Mauimazing.AppUpdate.Sample/MauiProgram.cs) | Registers the plugin with `UseMauimazingAppUpdate()` |
-| [`MainViewModel.cs`](Mauimazing.AppUpdate.Sample/MainViewModel.cs) | Gets `IAppUpdater` injected, checks for an update, starts it and handles the results |
+| [`MainViewModel.cs`](Mauimazing.AppUpdate.Sample/MainViewModel.cs) | Gets `IAppUpdater` injected, checks for an update, starts it, downloads and installs it, and handles the results |
 
 ## Requirements
 

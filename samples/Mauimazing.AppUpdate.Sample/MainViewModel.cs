@@ -16,11 +16,21 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
 	private bool _isUpdating;
 
+	private bool _isFlexibleUpdateRunning;
+
+	private bool _isDownloaded;
+
+	private double _downloadProgress;
+
 	private string _checkStatus;
 
 	private string _updateStatus = "Check for an update first.";
 
 	private string _startText = "Start the update";
+
+	private string _downloadStatus = "Check for an update first.";
+
+	private string _downloadText = "Download the update";
 
 	public MainViewModel(IAppUpdater appUpdater)
 	{
@@ -52,7 +62,17 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
 		StartCommand = new Command(
 			async () => await StartAsync(),
-			() => !IsUpdating && _update is { IsImmediateAllowed: true });
+			() => !IsBusy && _update is { IsImmediateAllowed: true });
+
+		DownloadCommand = new Command(
+			async () => await DownloadAsync(),
+			() => !IsBusy
+				&& !_isDownloaded
+				&& _update is { Status: AppUpdateStatus.InProgress } or { Status: AppUpdateStatus.Available, IsFlexibleAllowed: true });
+
+		InstallCommand = new Command(
+			async () => await InstallAsync(),
+			() => !IsBusy && _isDownloaded);
 	}
 
 	public event PropertyChangedEventHandler? PropertyChanged;
@@ -60,6 +80,10 @@ public sealed class MainViewModel : INotifyPropertyChanged
 	public Command CheckCommand { get; }
 
 	public Command StartCommand { get; }
+
+	public Command DownloadCommand { get; }
+
+	public Command InstallCommand { get; }
 
 	public IReadOnlyList<ResultRow> CheckRows
 	{
@@ -86,9 +110,27 @@ public sealed class MainViewModel : INotifyPropertyChanged
 		{
 			if (SetProperty(ref _isUpdating, value))
 			{
-				StartCommand.ChangeCanExecute();
+				ChangeCanUpdate();
 			}
 		}
+	}
+
+	public bool IsFlexibleUpdateRunning
+	{
+		get => _isFlexibleUpdateRunning;
+		private set
+		{
+			if (SetProperty(ref _isFlexibleUpdateRunning, value))
+			{
+				ChangeCanUpdate();
+			}
+		}
+	}
+
+	public double DownloadProgress
+	{
+		get => _downloadProgress;
+		private set => SetProperty(ref _downloadProgress, value);
 	}
 
 	public string CheckStatus
@@ -107,6 +149,18 @@ public sealed class MainViewModel : INotifyPropertyChanged
 	{
 		get => _startText;
 		private set => SetProperty(ref _startText, value);
+	}
+
+	public string DownloadStatus
+	{
+		get => _downloadStatus;
+		private set => SetProperty(ref _downloadStatus, value);
+	}
+
+	public string DownloadText
+	{
+		get => _downloadText;
+		private set => SetProperty(ref _downloadText, value);
 	}
 
 	public bool IsSupported { get; }
@@ -130,6 +184,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
 	public string Idiom { get; }
 
 	public string DeviceKind { get; }
+
+	private bool IsBusy => IsUpdating || IsFlexibleUpdateRunning;
 
 	private static string FormatBool(bool value) => value ? "true" : "false";
 
@@ -209,6 +265,65 @@ public sealed class MainViewModel : INotifyPropertyChanged
 		}
 	}
 
+	private async Task DownloadAsync()
+	{
+		IsFlexibleUpdateRunning = true;
+		DownloadProgress = 0;
+		DownloadStatus = "Waiting for the store…";
+
+		try
+		{
+			await _appUpdater.DownloadUpdateAsync(new Progress<double>(ShowProgress));
+
+			_isDownloaded = true;
+			DownloadProgress = 1;
+			DownloadStatus = "✓ The update is downloaded and ready to install.";
+		}
+		catch (OperationCanceledException)
+		{
+			DownloadStatus = "Canceled: you declined the update or canceled its download.";
+		}
+		catch (Exception exception)
+		{
+			DownloadStatus = FormatError(exception);
+		}
+		finally
+		{
+			IsFlexibleUpdateRunning = false;
+		}
+	}
+
+	private async Task InstallAsync()
+	{
+		IsFlexibleUpdateRunning = true;
+		DownloadStatus = "The store installs the update…";
+
+		try
+		{
+			await _appUpdater.InstallUpdateAsync();
+			DownloadStatus = "✓ The store has taken over the installation.";
+		}
+		catch (Exception exception)
+		{
+			DownloadStatus = FormatError(exception);
+		}
+		finally
+		{
+			IsFlexibleUpdateRunning = false;
+		}
+	}
+
+	private void ShowProgress(double progress)
+	{
+		if (!IsFlexibleUpdateRunning)
+		{
+			return;
+		}
+
+		DownloadProgress = progress;
+		DownloadStatus = $"Downloading… {progress.ToString("P0", CultureInfo.CurrentCulture)}";
+	}
+
 	private void SetUpdate(AppUpdateInfo? update)
 	{
 		_update = update;
@@ -224,7 +339,37 @@ public sealed class MainViewModel : INotifyPropertyChanged
 			_ => "The store covers the app while it runs the update.",
 		};
 
+		SetDownload(update);
+		ChangeCanUpdate();
+	}
+
+	private void SetDownload(AppUpdateInfo? update)
+	{
+		if (IsFlexibleUpdateRunning)
+		{
+			return;
+		}
+
+		_isDownloaded = update?.Status == AppUpdateStatus.Downloaded;
+
+		DownloadProgress = _isDownloaded ? 1 : 0;
+		DownloadText = update?.Status == AppUpdateStatus.InProgress ? "Join the download" : "Download the update";
+		DownloadStatus = update switch
+		{
+			null => "Check for an update first.",
+			{ Status: AppUpdateStatus.UpToDate } => "There is no update to download.",
+			{ Status: AppUpdateStatus.Downloaded } => "The update is downloaded and ready to install.",
+			{ Status: AppUpdateStatus.InProgress } => "The update isn't finished. If you started it with the download button, the button joins its download.",
+			{ IsFlexibleAllowed: false } => "The store doesn't allow a flexible update right now.",
+			_ => "The store downloads the update while you keep using the app.",
+		};
+	}
+
+	private void ChangeCanUpdate()
+	{
 		StartCommand.ChangeCanExecute();
+		DownloadCommand.ChangeCanExecute();
+		InstallCommand.ChangeCanExecute();
 	}
 
 	private bool SetProperty<T>(ref T field, T value, [CallerMemberName] string? propertyName = null)

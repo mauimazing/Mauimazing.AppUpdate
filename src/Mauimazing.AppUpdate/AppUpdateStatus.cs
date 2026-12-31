@@ -19,13 +19,19 @@ public enum AppUpdateStatus
 	Available = 1,
 
 	/// <summary>
-	/// The app has started an update that isn't finished, for example because the user left the screen of Google Play
-	/// halfway. <see cref="IAppUpdater.StartUpdateAsync(CancellationToken)"/> resumes it.
+	/// The app has started an update that isn't finished.
 	/// </summary>
+	/// <remarks>
+	/// When the user left the screen of an immediate update halfway,
+	/// <see cref="IAppUpdater.StartUpdateAsync(CancellationToken)"/> resumes the update. When a flexible update is
+	/// downloading, <see cref="IAppUpdater.DownloadUpdateAsync(IProgress{double}, CancellationToken)"/> joins the
+	/// download. The store doesn't tell the two apart, so call the method that your app started the update with.
+	/// </remarks>
 	InProgress = 2,
 
 	/// <summary>
 	/// The store has downloaded an update that isn't installed.
+	/// <see cref="IAppUpdater.InstallUpdateAsync(CancellationToken)"/> installs it.
 	/// </summary>
 	Downloaded = 3,
 }

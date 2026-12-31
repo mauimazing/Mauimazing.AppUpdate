@@ -33,7 +33,7 @@ public sealed class GooglePlayUpdateTests
 	[Fact]
 	public void CreateInfo_NoUpdate_IsUpToDateWithoutAnyOtherValue()
 	{
-		var info = CreateInfo(availability: 1, installStatus: 11, versionCode: 77, stalenessDays: 3, priority: 5, isImmediateAllowed: true, isFlexibleAllowed: true);
+		var info = CreateInfo(availability: 1, installStatus: 4, versionCode: 77, stalenessDays: 3, priority: 5, isImmediateAllowed: true, isFlexibleAllowed: true);
 
 		Assert.Equal(AppUpdateStatus.UpToDate, info.Status);
 		Assert.Null(info.AvailableVersion);
@@ -75,10 +75,16 @@ public sealed class GooglePlayUpdateTests
 	}
 
 	[Theory]
+	[InlineData(0)]
+	[InlineData(1)]
 	[InlineData(2)]
 	[InlineData(3)]
-	public void CreateInfo_DownloadedUpdate_IsDownloaded(int availability) =>
-		Assert.Equal(AppUpdateStatus.Downloaded, CreateInfo(availability, installStatus: 11).Status);
+	public void CreateInfo_DownloadedUpdate_IsDownloadedForAnyAvailability(int availability) =>
+		Assert.Equal(AppUpdateStatus.Downloaded, CreateInfo(availability, installStatus: 11, isInstalledByPlayStore: false).Status);
+
+	[Fact]
+	public void CreateInfo_UnknownVersionCode_HasNoAvailableBuild() =>
+		Assert.Null(CreateInfo(availability: 1, installStatus: 11, versionCode: 0).AvailableBuild);
 
 	[Theory]
 	[InlineData(3, 2)]
@@ -157,6 +163,30 @@ public sealed class GooglePlayUpdateTests
 		Assert.Equal(AppUpdateError.UpdateNotAllowed, exception.Error);
 	}
 
+	[Theory]
+	[InlineData(AppUpdateStatus.Available)]
+	[InlineData(AppUpdateStatus.InProgress)]
+	public void ThrowIfNotDownloadable_FlexibleUpdateAllowed_DoesNotThrow(AppUpdateStatus status) =>
+		GooglePlayUpdate.ThrowIfNotDownloadable(new AppUpdateInfo { Status = status, IsFlexibleAllowed = true });
+
+	[Fact]
+	public void ThrowIfNotDownloadable_UpToDate_ThrowsUpdateNotAvailable()
+	{
+		var exception = Assert.Throws<AppUpdateException>(() =>
+			GooglePlayUpdate.ThrowIfNotDownloadable(new AppUpdateInfo { Status = AppUpdateStatus.UpToDate }));
+
+		Assert.Equal(AppUpdateError.UpdateNotAvailable, exception.Error);
+	}
+
+	[Fact]
+	public void ThrowIfNotDownloadable_OnlyImmediateUpdateAllowed_ThrowsUpdateNotAllowed()
+	{
+		var exception = Assert.Throws<AppUpdateException>(() =>
+			GooglePlayUpdate.ThrowIfNotDownloadable(new AppUpdateInfo { Status = AppUpdateStatus.Available, IsImmediateAllowed = true }));
+
+		Assert.Equal(AppUpdateError.UpdateNotAllowed, exception.Error);
+	}
+
 	[Fact]
 	public void ThrowIfNotCompleted_Accepted_DoesNotThrow() => GooglePlayUpdate.ThrowIfNotCompleted(-1);
 
@@ -184,6 +214,25 @@ public sealed class GooglePlayUpdateTests
 		Assert.DoesNotContain("Google Play result", exception.Message, StringComparison.Ordinal);
 	}
 
+	[Theory]
+	[InlineData(3)]
+	[InlineData(11)]
+	public void ThrowIfNotInstallable_Downloaded_DoesNotThrow(int installStatus) =>
+		GooglePlayUpdate.ThrowIfNotInstallable((GooglePlayInstallStatus)installStatus);
+
+	[Theory]
+	[InlineData(0)]
+	[InlineData(1)]
+	[InlineData(2)]
+	[InlineData(5)]
+	[InlineData(6)]
+	public void ThrowIfNotInstallable_NotDownloaded_ThrowsUpdateNotDownloaded(int installStatus)
+	{
+		var exception = Assert.Throws<AppUpdateException>(() => GooglePlayUpdate.ThrowIfNotInstallable((GooglePlayInstallStatus)installStatus));
+
+		Assert.Equal(AppUpdateError.UpdateNotDownloaded, exception.Error);
+	}
+
 	private static AppUpdateInfo CreateInfo(
 		int availability,
 		int installStatus = 0,
@@ -193,5 +242,5 @@ public sealed class GooglePlayUpdateTests
 		bool isImmediateAllowed = false,
 		bool isFlexibleAllowed = false,
 		bool isInstalledByPlayStore = true) =>
-		GooglePlayUpdate.CreateInfo(availability, installStatus, versionCode, stalenessDays, priority, isImmediateAllowed, isFlexibleAllowed, isInstalledByPlayStore);
+		GooglePlayUpdate.CreateInfo(availability, (GooglePlayInstallStatus)installStatus, versionCode, stalenessDays, priority, isImmediateAllowed, isFlexibleAllowed, isInstalledByPlayStore);
 }

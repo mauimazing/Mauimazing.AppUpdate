@@ -51,7 +51,7 @@
     <ScrollView>
         <VerticalStackLayout Padding="20" Spacing="16" MaximumWidthRequest="720">
 
-            <Label Text="This app asks the store for an update of itself with Mauimazing.AppUpdate, starts the update and shows what the plugin detects on your device." />
+            <Label Text="This app asks the store for an update of itself with Mauimazing.AppUpdate, starts or downloads the update and shows what the plugin detects on your device." />
 
             <Border Style="{StaticResource Card}">
                 <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="16" RowSpacing="4">
@@ -132,6 +132,30 @@
                                            Margin="0,0,12,0" />
                         <Label Grid.Column="1" Text="{Binding UpdateStatus}" VerticalOptions="Center" />
                     </Grid>
+                </VerticalStackLayout>
+            </Border>
+
+            <Border Style="{StaticResource Card}">
+                <VerticalStackLayout Spacing="16">
+                    <VerticalStackLayout Spacing="2">
+                        <Label Text="Flexible update" Style="{StaticResource CardTitle}" />
+                        <Label Text="Calls appUpdater.DownloadUpdateAsync(progress), which downloads the update while you keep using the app, and then appUpdater.InstallUpdateAsync(), which installs it and restarts the app. The buttons follow the last check and the download." Style="{StaticResource Caption}" />
+                    </VerticalStackLayout>
+
+                    <Button Text="{Binding DownloadText}" Command="{Binding DownloadCommand}" />
+
+                    <ProgressBar Progress="{Binding DownloadProgress}" SemanticProperties.Description="Downloaded share of the update" />
+
+                    <Grid ColumnDefinitions="Auto,*">
+                        <ActivityIndicator IsRunning="{Binding IsFlexibleUpdateRunning}"
+                                           IsVisible="{Binding IsFlexibleUpdateRunning}"
+                                           WidthRequest="20"
+                                           HeightRequest="20"
+                                           Margin="0,0,12,0" />
+                        <Label Grid.Column="1" Text="{Binding DownloadStatus}" VerticalOptions="Center" />
+                    </Grid>
+
+                    <Button Text="Install the update" Command="{Binding InstallCommand}" />
                 </VerticalStackLayout>
             </Border>
 

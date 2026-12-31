@@ -8,11 +8,21 @@ internal sealed partial class AppUpdaterImplementation : IAppUpdater
 		GetRejection<AppUpdateInfo>(cancellationToken) ?? CheckForUpdateCoreAsync(cancellationToken);
 
 	public Task StartUpdateAsync(CancellationToken cancellationToken = default) =>
-		GetRejection<bool>(cancellationToken) ?? _operation.RunAsync(() => StartUpdateCoreAsync(cancellationToken));
+		RunOperationAsync(() => StartUpdateOnPlatformAsync(cancellationToken), cancellationToken);
+
+	public Task DownloadUpdateAsync(IProgress<double>? progress = null, CancellationToken cancellationToken = default) =>
+		RunOperationAsync(() => DownloadUpdateOnPlatformAsync(progress, cancellationToken), cancellationToken);
+
+	public Task InstallUpdateAsync(CancellationToken cancellationToken = default) =>
+		RunOperationAsync(() => InstallUpdateOnPlatformAsync(cancellationToken), cancellationToken);
 
 	private static partial Task<AppUpdateInfo> CheckForUpdateOnPlatformAsync(CancellationToken cancellationToken);
 
 	private static partial Task StartUpdateOnPlatformAsync(CancellationToken cancellationToken);
+
+	private static partial Task DownloadUpdateOnPlatformAsync(IProgress<double>? progress, CancellationToken cancellationToken);
+
+	private static partial Task InstallUpdateOnPlatformAsync(CancellationToken cancellationToken);
 
 	private static async Task<AppUpdateInfo> CheckForUpdateCoreAsync(CancellationToken cancellationToken)
 	{
@@ -26,11 +36,11 @@ internal sealed partial class AppUpdaterImplementation : IAppUpdater
 		}
 	}
 
-	private static async Task StartUpdateCoreAsync(CancellationToken cancellationToken)
+	private static async Task RunOperationCoreAsync(Func<Task> operation)
 	{
 		try
 		{
-			await StartUpdateOnPlatformAsync(cancellationToken).ConfigureAwait(false);
+			await operation().ConfigureAwait(false);
 		}
 		catch (Exception exception) when (IsUnexpected(exception))
 		{
@@ -44,6 +54,9 @@ internal sealed partial class AppUpdaterImplementation : IAppUpdater
 
 	private static AppUpdateException CreateUnexpectedFailure(Exception cause) =>
 		new(AppUpdateError.Unknown, $"The app store failed unexpectedly. ({cause.GetType().Name}: {cause.Message})", cause);
+
+	private Task RunOperationAsync(Func<Task> operation, CancellationToken cancellationToken) =>
+		GetRejection<bool>(cancellationToken) ?? _operation.RunAsync(() => RunOperationCoreAsync(operation));
 
 	private Task<T>? GetRejection<T>(CancellationToken cancellationToken)
 	{

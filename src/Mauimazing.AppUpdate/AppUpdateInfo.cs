@@ -6,8 +6,8 @@ namespace Mauimazing.AppUpdate;
 /// </summary>
 /// <remarks>
 /// <para>
-/// The answer describes the moment of the check. <see cref="IAppUpdater.StartUpdateAsync(CancellationToken)"/> asks the
-/// store again by itself, so you never pass an answer back to the plugin.
+/// The answer describes the moment of the check. The methods of <see cref="IAppUpdater"/> that update the app ask the
+/// store again by themselves, so you never pass an answer back to the plugin.
 /// </para>
 /// <para>
 /// Your app can create an instance for its own tests, for example to return it from a fake <see cref="IAppUpdater"/>.
@@ -77,8 +77,13 @@ public sealed class AppUpdateInfo
 	public bool IsImmediateAllowed { get; init; }
 
 	/// <summary>
-	/// Gets a value indicating whether the store allows a flexible update right now, which downloads while the user keeps
-	/// using the app.
+	/// Gets a value indicating whether
+	/// <see cref="IAppUpdater.DownloadUpdateAsync(IProgress{double}, CancellationToken)"/> can start a flexible update
+	/// right now, which downloads while the user keeps using the app.
 	/// </summary>
+	/// <remarks>
+	/// The value is about a new download. For an update that is already downloading or downloaded, look at
+	/// <see cref="Status"/>.
+	/// </remarks>
 	public bool IsFlexibleAllowed { get; init; }
 }
