@@ -10,6 +10,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
 	private readonly bool _isAppStore;
 
+	private readonly bool _isMicrosoftStore;
+
 	private AppUpdateInfo? _update;
 
 	private IReadOnlyList<ResultRow> _checkRows = [];
@@ -43,6 +45,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
 		var device = DeviceInfo.Current;
 
 		_isAppStore = device.Platform == DevicePlatform.iOS || device.Platform == DevicePlatform.MacCatalyst;
+		_isMicrosoftStore = device.Platform == DevicePlatform.WinUI;
 
 		IsSupported = appUpdater.IsSupported;
 		StatusGlyph = IsSupported ? "✓" : "✕";
@@ -221,9 +224,14 @@ public sealed class MainViewModel : INotifyPropertyChanged
 				: "The Play Store is missing or turned off, so no update can arrive.";
 		}
 
-		return _isAppStore
-			? "The App Store tells the app about a newer version, and you install it on the page of the app there."
-			: "The plugin updates apps on Android, iOS and Mac Catalyst only.";
+		if (_isMicrosoftStore)
+		{
+			return IsSupported
+				? "The app runs as a package, so the Microsoft Store can update it."
+				: "The app runs without a package, so no update can arrive from the Microsoft Store.";
+		}
+
+		return "The App Store tells the app about a newer version, and you install it on the page of the app there.";
 	}
 
 	private async Task CheckAsync()
@@ -309,7 +317,14 @@ public sealed class MainViewModel : INotifyPropertyChanged
 		try
 		{
 			await _appUpdater.InstallUpdateAsync();
-			DownloadStatus = "✓ The store has taken over the installation.";
+			_isDownloaded = !_isMicrosoftStore;
+			DownloadStatus = _isMicrosoftStore
+				? "✓ The store has installed the update."
+				: "✓ The store has taken over the installation.";
+		}
+		catch (OperationCanceledException)
+		{
+			DownloadStatus = "Canceled: you declined the installation.";
 		}
 		catch (Exception exception)
 		{
@@ -345,6 +360,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
 			{ IsImmediateAllowed: false } => "The store doesn't allow an immediate update right now.",
 			{ Status: AppUpdateStatus.InProgress } => "The update isn't finished. The store covers the app while it runs.",
 			_ when _isAppStore => "The page of the app opens in the App Store, where you tap Update.",
+			_ when _isMicrosoftStore => "Windows asks you before the download and before the installation.",
 			_ => "The store covers the app while it runs the update.",
 		};
 
@@ -354,7 +370,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
 	private void SetDownload(AppUpdateInfo? update)
 	{
-		if (IsFlexibleUpdateRunning)
+		var isDownloadRemembered = _isMicrosoftStore && _isDownloaded;
+
+		if (IsFlexibleUpdateRunning || isDownloadRemembered)
 		{
 			return;
 		}

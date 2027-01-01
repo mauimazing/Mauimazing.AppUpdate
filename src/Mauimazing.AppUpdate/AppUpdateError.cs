@@ -7,7 +7,7 @@ public enum AppUpdateError
 {
 	/// <summary>
 	/// The store gave no specific reason, or one that the plugin doesn't recognize. A failed download or installation
-	/// arrives with this value too. When the store reported a code, the message of the exception has it.
+	/// arrives with this value too. When the store reported a code or a state, the message of the exception has it.
 	/// </summary>
 	Unknown = 0,
 
@@ -27,6 +27,10 @@ public enum AppUpdateError
 	/// Mac Catalyst, only an app in the Mac App Store counts. A debug build with the bundle ID of an app in the App Store
 	/// doesn't get this value.
 	/// </para>
+	/// <para>
+	/// On Windows, the Microsoft Store doesn't know the app, or it has no update and the package of the app isn't signed
+	/// by the Microsoft Store. A package that was installed from a file or started from Visual Studio can get this value.
+	/// </para>
 	/// </remarks>
 	AppNotFound = 1,
 
@@ -36,14 +40,17 @@ public enum AppUpdateError
 	UpdateNotAvailable = 2,
 
 	/// <summary>
-	/// The store has an update but refuses to run it right now, for example because of a low battery or too little
-	/// storage.
+	/// The store has an update but refuses to run it right now, for example because of a low battery, too little storage
+	/// or a missing Wi-Fi connection.
 	/// </summary>
 	UpdateNotAllowed = 3,
 
 	/// <summary>
 	/// The app asked for the installation of an update that isn't downloaded.
 	/// </summary>
+	/// <remarks>
+	/// On Windows, only an update counts that the app has downloaded since it started.
+	/// </remarks>
 	UpdateNotDownloaded = 4,
 
 	/// <summary>
@@ -52,7 +59,8 @@ public enum AppUpdateError
 	/// <remarks>
 	/// On Android, a missing network connection doesn't cause this value, because Google Play can then answer that there
 	/// is no update. On iOS and Mac Catalyst, it does, and so does an App Store app that can't be opened. The iOS simulator
-	/// has no App Store app.
+	/// has no App Store app. On Windows, a missing network connection and a Microsoft Store service that doesn't run can
+	/// cause this value.
 	/// </remarks>
 	StoreUnavailable = 5,
 }

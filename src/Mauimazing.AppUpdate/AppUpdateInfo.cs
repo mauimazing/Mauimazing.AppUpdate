@@ -29,7 +29,8 @@ public sealed class AppUpdateInfo
 	/// </summary>
 	/// <remarks>
 	/// On iOS and Mac Catalyst, the version in the App Store. Always <see langword="null"/> on Android, where Google Play
-	/// tells the build alone. The value corresponds to <c>AppInfo.Current.VersionString</c> of .NET MAUI.
+	/// tells the build alone, and on Windows, where the Microsoft Store tells neither. The value corresponds to
+	/// <c>AppInfo.Current.VersionString</c> of .NET MAUI.
 	/// </remarks>
 	public string? AvailableVersion { get; init; }
 
@@ -38,7 +39,8 @@ public sealed class AppUpdateInfo
 	/// </summary>
 	/// <remarks>
 	/// On Android, the version code of the update. Always <see langword="null"/> on iOS and Mac Catalyst, where the App
-	/// Store tells the version alone. The value corresponds to <c>AppInfo.Current.BuildString</c> of .NET MAUI.
+	/// Store tells the version alone, and on Windows. The value corresponds to <c>AppInfo.Current.BuildString</c> of
+	/// .NET MAUI.
 	/// </remarks>
 	public string? AvailableBuild { get; init; }
 
@@ -47,7 +49,7 @@ public sealed class AppUpdateInfo
 	/// </summary>
 	/// <remarks>
 	/// On Android, the days since the Play Store on this device learned about the update. On iOS and Mac Catalyst, the
-	/// full days since the release of the version in the App Store.
+	/// full days since the release of the version in the App Store. Always <see langword="null"/> on Windows.
 	/// </remarks>
 	public int? DaysAvailable { get; init; }
 
@@ -58,7 +60,7 @@ public sealed class AppUpdateInfo
 	/// <remarks>
 	/// On Android, a value from 0, the default, to 5, the highest priority. You set it through the Google Play Developer
 	/// API when you roll out the release. Google Play tells it only while <see cref="Status"/> is
-	/// <see cref="AppUpdateStatus.Available"/>. Always <see langword="null"/> on iOS and Mac Catalyst.
+	/// <see cref="AppUpdateStatus.Available"/>. Always <see langword="null"/> on iOS, Mac Catalyst and Windows.
 	/// </remarks>
 	public int? Priority { get; init; }
 
@@ -66,8 +68,9 @@ public sealed class AppUpdateInfo
 	/// Gets a value indicating whether you marked the update as mandatory in the store.
 	/// </summary>
 	/// <remarks>
-	/// Always <see langword="false"/> on Android, iOS and Mac Catalyst, because Google Play and the App Store have no such
-	/// mark. The store doesn't enforce a mandatory update, so your app decides what happens to an old version.
+	/// On Windows, <see langword="true"/> when you marked any of the available packages as mandatory in Partner Center.
+	/// Windows doesn't enforce a mandatory update, so your app decides what happens to an old version. Always
+	/// <see langword="false"/> on Android, iOS and Mac Catalyst, because Google Play and the App Store have no such mark.
 	/// </remarks>
 	public bool IsMandatory { get; init; }
 
@@ -78,7 +81,8 @@ public sealed class AppUpdateInfo
 	/// <remarks>
 	/// On Android, Google Play decides whether it allows an immediate update, during which it covers the app until the
 	/// new version is installed. On iOS and Mac Catalyst, <see langword="true"/> whenever an update is available, because
-	/// the call opens the page of the app in the App Store.
+	/// the call opens the page of the app in the App Store. On Windows, <see langword="true"/> whenever an update is
+	/// available.
 	/// </remarks>
 	public bool IsImmediateAllowed { get; init; }
 
@@ -88,9 +92,9 @@ public sealed class AppUpdateInfo
 	/// right now, which downloads while the user keeps using the app.
 	/// </summary>
 	/// <remarks>
-	/// The value is about a new download. For an update that is already downloading or downloaded, look at
+	/// On Android, the value is about a new download. For an update that is already downloading or downloaded, look at
 	/// <see cref="Status"/>. Always <see langword="false"/> on iOS and Mac Catalyst, because the App Store has no flexible
-	/// update.
+	/// update. On Windows, <see langword="true"/> whenever an update is available.
 	/// </remarks>
 	public bool IsFlexibleAllowed { get; init; }
 }

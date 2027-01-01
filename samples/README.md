@@ -4,14 +4,14 @@ A small .NET MAUI app for Android, iOS, Mac Catalyst and Windows that asks the s
 
 ## What it shows
 
-- **Update support:** whether an update can arrive on this device (`IAppUpdater.IsSupported`). The value is `true` on Android when the Play Store is installed and turned on, always `true` on iOS and Mac Catalyst, and `false` on Windows.
-- **Check for an update:** a button that asks Google Play or the App Store (`IAppUpdater.CheckForUpdateAsync`), and every member of the `AppUpdateInfo` that comes back. An error is shown as it is, with its `AppUpdateError` and its message.
-- **Immediate update:** a button that starts the update or resumes one that isn't finished (`IAppUpdater.StartUpdateAsync`). It is on while the last check allows an immediate update. On iOS and Mac Catalyst it opens the page of the app in the App Store. The page also shows how the call ended: completed, canceled or with an error.
+- **Update support:** whether an update can arrive on this device (`IAppUpdater.IsSupported`). The value is `true` on Android when the Play Store is installed and turned on, always `true` on iOS and Mac Catalyst, and `false` on Windows, because the sample runs there without a package.
+- **Check for an update:** a button that asks Google Play, the App Store or the Microsoft Store (`IAppUpdater.CheckForUpdateAsync`), and every member of the `AppUpdateInfo` that comes back. An error is shown as it is, with its `AppUpdateError` and its message.
+- **Immediate update:** a button that starts the update or resumes one that isn't finished (`IAppUpdater.StartUpdateAsync`). It is on while the last check allows an immediate update. On iOS and Mac Catalyst it opens the page of the app in the App Store, and on Windows the Microsoft Store downloads and installs the update. The page also shows how the call ended: completed, canceled or with an error.
 - **Flexible update:** a button that downloads the update or joins its download (`IAppUpdater.DownloadUpdateAsync`), a progress bar, and a button that installs the downloaded update (`IAppUpdater.InstallUpdateAsync`). The download button follows the last check. The install button is on after a download, and after a check that reports a downloaded update. Both stay off on iOS and Mac Catalyst, because the App Store has no flexible update.
 - **API:** the calls the app makes and what they return on this device: the injected `IAppUpdater`, the static `AppUpdater.Default`, and a check that both return the same instance.
 - **Device:** platform, OS version, model, idiom and whether it runs on a physical device or an emulator/simulator.
 
-The ID of the sample is in no store, so the check ends with the error `AppNotFound`. [See an update of your own app](#see-an-update-of-your-own-app) explains how to get a real answer.
+The ID of the sample is in no store, so the check ends with the error `AppNotFound`. On Windows the check is off, because no update can arrive. [See an update of your own app](#see-an-update-of-your-own-app) explains how to get a real answer.
 
 The interesting code is in two files:
 
@@ -63,6 +63,8 @@ The sample runs unpackaged on Windows, so it needs no MSIX package or signing ce
 dotnet run --project samples/Mauimazing.AppUpdate.Sample -f net10.0-windows10.0.19041.0
 ```
 
+Without a package, `IsSupported` is `false` and every button is off. [Microsoft Store](#microsoft-store) explains what a real answer needs.
+
 ## See an update of your own app
 
 ### Google Play
@@ -104,6 +106,10 @@ For the Mac, use `-f net10.0-maccatalyst`. Your app needs an entry in the Mac Ap
 - **Simulator:** the check works in the iOS Simulator. The start button gives the error `StoreUnavailable` there, because the simulator has no App Store app.
 
 On an iPhone, you also need the signing identity of the team that owns the bundle ID, and the sample takes the place of your own app.
+
+### Microsoft Store
+
+Microsoft requires an app that is published in the Microsoft Store, so the sample as it is can't show an update. Publish your own app with the plugin, install it from the Microsoft Store and submit a package with a higher version. [Test updates](https://mauimazing.com/docs/plugins/app-update/test-updates) has the steps.
 
 ## Troubleshooting
 

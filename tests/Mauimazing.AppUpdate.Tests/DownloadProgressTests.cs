@@ -22,4 +22,13 @@ public sealed class DownloadProgressTests
 	[InlineData(-1, 400, 0)]
 	public void FromBytes_BytesOutsideTheTotal_StaysBetweenZeroAndOne(long downloaded, long total, double expected) =>
 		Assert.Equal(expected, DownloadProgress.FromBytes(downloaded, total));
+
+	[Theory]
+	[InlineData(0, 0)]
+	[InlineData(0.4, 0.4)]
+	[InlineData(1, 1)]
+	[InlineData(1.2, 1)]
+	[InlineData(-0.1, 0)]
+	public void FromShare_AnyShare_StaysBetweenZeroAndOne(double share, double expected) =>
+		Assert.Equal(expected, DownloadProgress.FromShare(share));
 }

@@ -34,5 +34,8 @@ public enum AppUpdateStatus
 	/// The store has downloaded an update that isn't installed.
 	/// <see cref="IAppUpdater.InstallUpdateAsync(CancellationToken)"/> installs it. Only Google Play gives this answer.
 	/// </summary>
+	/// <remarks>
+	/// On Windows, a downloaded update stays <see cref="Available"/> until it is installed.
+	/// </remarks>
 	Downloaded = 3,
 }

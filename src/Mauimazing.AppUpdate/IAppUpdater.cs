@@ -16,7 +16,8 @@ public interface IAppUpdater
 	/// <remarks>
 	/// <para>
 	/// On Android, <see langword="true"/> when the Play Store is installed and turned on. Always
-	/// <see langword="true"/> on iOS and Mac Catalyst, and always <see langword="false"/> on Windows.
+	/// <see langword="true"/> on iOS and Mac Catalyst. On Windows, <see langword="true"/> for an app that runs as an MSIX
+	/// package, and <see langword="false"/> for an unpackaged app.
 	/// </para>
 	/// <para>
 	/// The value says nothing about where this build of the app came from. For an app that the store doesn't know,
@@ -46,10 +47,15 @@ public interface IAppUpdater
 	/// country of the user's App Store. The answers of the service are cached, so an update can show up a day late. A
 	/// version that needs a newer operating system than the device has isn't reported.
 	/// </para>
+	/// <para>
+	/// On Windows, the Microsoft Store looks for an update at most once every 30 minutes and ten times in 24 hours. A
+	/// check beyond that returns its last answer. An update of an optional package counts as an update of the app.
+	/// </para>
 	/// </remarks>
 	/// <exception cref="FeatureNotSupportedException">
 	/// No update can arrive on this device. <see cref="IsSupported"/> is <see langword="false"/>.
 	/// </exception>
+	/// <exception cref="InvalidOperationException">On Windows, the app has no window.</exception>
 	/// <exception cref="AppUpdateException">
 	/// The store couldn't answer. <see cref="AppUpdateException.Error"/> tells you why.
 	/// </exception>
@@ -60,11 +66,12 @@ public interface IAppUpdater
 	/// Hands over to the app store, which updates the app.
 	/// </summary>
 	/// <param name="cancellationToken">
-	/// A token to stop waiting. A screen that the store already shows stays open, and an update that already runs
-	/// continues.
+	/// A token to stop waiting. On Android, a screen that Google Play already shows stays open, and an update that
+	/// already runs continues. On Windows, the token cancels the operation of the Microsoft Store.
 	/// </param>
 	/// <returns>
-	/// A task that completes when Google Play reports that the update went through, or when the App Store has opened.
+	/// A task that completes when Google Play or the Microsoft Store reports that the update went through, or when the
+	/// App Store has opened.
 	/// </returns>
 	/// <remarks>
 	/// <para>
@@ -77,6 +84,11 @@ public interface IAppUpdater
 	/// App Store, where the user taps Update. The call doesn't tell you whether the user does.
 	/// </para>
 	/// <para>
+	/// On Windows, the Microsoft Store downloads and installs the update. Windows asks the user in a dialog of its own
+	/// before the download and again before the installation. The installation usually closes the app, so save its state
+	/// before the call.
+	/// </para>
+	/// <para>
 	/// The method asks the store again by itself, so you don't have to call
 	/// <see cref="CheckForUpdateAsync(CancellationToken)"/> right before it. You can call it from any thread. Only one
 	/// update can run at a time.
@@ -86,7 +98,7 @@ public interface IAppUpdater
 	/// No update can arrive on this device. <see cref="IsSupported"/> is <see langword="false"/>.
 	/// </exception>
 	/// <exception cref="InvalidOperationException">
-	/// Another call that updates the app hasn't ended, or the app has no activity to start the update from.
+	/// Another call that updates the app hasn't ended, or the app has no activity or window to start the update from.
 	/// </exception>
 	/// <exception cref="AppUpdateException">
 	/// The store has no update or couldn't run it. <see cref="AppUpdateException.Error"/> tells you why.
@@ -104,26 +116,31 @@ public interface IAppUpdater
 	/// the update.
 	/// </param>
 	/// <param name="cancellationToken">
-	/// A token to stop waiting. The download continues, because the store offers no way to stop it. The next call of this
-	/// method joins it.
+	/// A token to stop waiting. On Android, the download continues, because Google Play offers no way to stop it, and the
+	/// next call of this method joins it. On Windows, the token cancels the download.
 	/// </param>
 	/// <returns>A task that completes when the update is downloaded.</returns>
 	/// <remarks>
 	/// <para>
 	/// On Android, this method runs a flexible update: Google Play asks the user in a dialog and downloads the update in
 	/// the background. When the method completes, call <see cref="InstallUpdateAsync(CancellationToken)"/> at a moment
-	/// that suits the user.
+	/// that suits the user. The method joins a download that is running, and it completes at once when the update is
+	/// already downloaded.
 	/// </para>
 	/// <para>
 	/// On iOS and Mac Catalyst, the call fails with <see cref="FeatureNotSupportedException"/>, because the App Store has
 	/// no flexible update. <see cref="AppUpdateInfo.IsFlexibleAllowed"/> is <see langword="false"/> there.
 	/// </para>
 	/// <para>
-	/// The method asks the store again by itself. It joins a download that is running, and it completes at once when the
-	/// update is already downloaded. You can call it from any thread. Only one update can run at a time.
+	/// On Windows, the Microsoft Store downloads the update after the user agreed in a dialog of Windows. The plugin
+	/// remembers the download only while the app runs. After a restart of the app, call this method again before
+	/// <see cref="InstallUpdateAsync(CancellationToken)"/>.
 	/// </para>
 	/// <para>
-	/// To resume an immediate update that the user left halfway, call
+	/// The method asks the store again by itself. You can call it from any thread. Only one update can run at a time.
+	/// </para>
+	/// <para>
+	/// To resume an immediate update that the user left halfway on Android, call
 	/// <see cref="StartUpdateAsync(CancellationToken)"/> instead. This method would wait for a flexible download that
 	/// doesn't run.
 	/// </para>
@@ -132,7 +149,7 @@ public interface IAppUpdater
 	/// No update can arrive on this device, or its store has no flexible update.
 	/// </exception>
 	/// <exception cref="InvalidOperationException">
-	/// Another call that updates the app hasn't ended, or the app has no activity to start the update from.
+	/// Another call that updates the app hasn't ended, or the app has no activity or window to start the update from.
 	/// </exception>
 	/// <exception cref="AppUpdateException">
 	/// The store has no update or couldn't download it. <see cref="AppUpdateException.Error"/> tells you why.
@@ -146,9 +163,13 @@ public interface IAppUpdater
 	/// Installs an update that <see cref="DownloadUpdateAsync(IProgress{double}, CancellationToken)"/> has downloaded.
 	/// </summary>
 	/// <param name="cancellationToken">
-	/// A token to stop waiting. An installation that the store has taken over continues.
+	/// A token to stop waiting. On Android, an installation that Google Play has taken over continues. On Windows, the
+	/// token cancels the operation of the Microsoft Store.
 	/// </param>
-	/// <returns>A task that completes when the store has taken over the installation.</returns>
+	/// <returns>
+	/// A task that completes when Google Play has taken over the installation, or when the Microsoft Store has installed
+	/// the update.
+	/// </returns>
 	/// <remarks>
 	/// <para>
 	/// On Android, Google Play covers the app, installs the new version and restarts the app. Save the state of your app
@@ -156,23 +177,33 @@ public interface IAppUpdater
 	/// update without showing anything. An installation that fails after Google Play has taken it over isn't reported.
 	/// </para>
 	/// <para>
+	/// On Android, the update stays downloaded when the user closes the app. Call
+	/// <see cref="CheckForUpdateAsync(CancellationToken)"/> when the app starts or comes back to the foreground, and offer
+	/// the installation while <see cref="AppUpdateInfo.Status"/> is <see cref="AppUpdateStatus.Downloaded"/>.
+	/// </para>
+	/// <para>
 	/// On iOS and Mac Catalyst, the call fails with <see cref="FeatureNotSupportedException"/>, because the App Store has
 	/// no flexible update.
 	/// </para>
 	/// <para>
-	/// The update stays downloaded when the user closes the app. Call
-	/// <see cref="CheckForUpdateAsync(CancellationToken)"/> when the app starts or comes back to the foreground, and offer
-	/// the installation while <see cref="AppUpdateInfo.Status"/> is <see cref="AppUpdateStatus.Downloaded"/>. You can call
-	/// this method from any thread. Only one update can run at a time.
+	/// On Windows, the method installs an update that the app has downloaded since it started. Windows asks the user in a
+	/// dialog before the installation, which usually closes the app.
+	/// </para>
+	/// <para>
+	/// You can call this method from any thread. Only one update can run at a time.
 	/// </para>
 	/// </remarks>
 	/// <exception cref="FeatureNotSupportedException">
 	/// No update can arrive on this device, or its store has no flexible update.
 	/// </exception>
-	/// <exception cref="InvalidOperationException">Another call that updates the app hasn't ended.</exception>
+	/// <exception cref="InvalidOperationException">
+	/// Another call that updates the app hasn't ended, or the app has no window on Windows.
+	/// </exception>
 	/// <exception cref="AppUpdateException">
 	/// No update is downloaded, or the store couldn't install it. <see cref="AppUpdateException.Error"/> tells you why.
 	/// </exception>
-	/// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was canceled.</exception>
+	/// <exception cref="OperationCanceledException">
+	/// The user declined the installation on Windows, or <paramref name="cancellationToken"/> was canceled.
+	/// </exception>
 	Task InstallUpdateAsync(CancellationToken cancellationToken = default);
 }
