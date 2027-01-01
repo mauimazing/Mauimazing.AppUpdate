@@ -17,7 +17,7 @@
 	<PropertyGroup Label="Package">
 		<PackageId>Com.Mauimazing.AppUpdate</PackageId>
 		<!-- Managed by release-please. Do not edit by hand. -->
-		<VersionPrefix>0.0.0</VersionPrefix> <!-- x-release-please-version -->
+		<VersionPrefix>0.1.0</VersionPrefix> <!-- x-release-please-version -->
 		<Title>Mauimazing.AppUpdate</Title>
 		<Description>App updates for .NET MAUI on Android, iOS, Mac Catalyst and Windows: ask Google Play, the App Store or the Microsoft Store for a newer version of your app, run an immediate or a flexible update through Google Play and the Microsoft Store, and open the page of your app in the App Store. IAppUpdater API with dependency injection support.</Description>
 		<PackageTags>maui;dotnet-maui;app-update;in-app-update;in-app-updates;immediate-update;flexible-update;version-check;update-prompt;google-play;play-core;app-store;itunes-lookup;microsoft-store;msix;ios;android;windows;maccatalyst;mauimazing</PackageTags>
