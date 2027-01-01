@@ -1,13 +1,13 @@
 # Mauimazing.AppUpdate sample app
 
-A small .NET MAUI app for Android, iOS, Mac Catalyst and Windows that asks Google Play for an update of itself with Mauimazing.AppUpdate, starts or downloads the update and shows what the plugin detects on your device. Use it to try the plugin before you add it to your own app, or to test changes to the library. It references the library source, so every change under `src/` shows up the next time you run it.
+A small .NET MAUI app for Android, iOS, Mac Catalyst and Windows that asks the store for an update of itself with Mauimazing.AppUpdate, starts or downloads the update and shows what the plugin detects on your device. Use it to try the plugin before you add it to your own app, or to test changes to the library. It references the library source, so every change under `src/` shows up the next time you run it.
 
 ## What it shows
 
-- **Update support:** whether an update can arrive on this device (`IAppUpdater.IsSupported`). The value is `true` on Android when the Play Store is installed and turned on, and `false` on every other platform.
-- **Check for an update:** a button that asks Google Play (`IAppUpdater.CheckForUpdateAsync`), and every member of the `AppUpdateInfo` that comes back. An error is shown as it is, with its `AppUpdateError` and its message.
-- **Immediate update:** a button that starts the update or resumes one that isn't finished (`IAppUpdater.StartUpdateAsync`). It is on while the last check allows an immediate update. The page also shows how the call ended: completed, canceled or with an error.
-- **Flexible update:** a button that downloads the update or joins its download (`IAppUpdater.DownloadUpdateAsync`), a progress bar, and a button that installs the downloaded update (`IAppUpdater.InstallUpdateAsync`). The download button follows the last check. The install button is on after a download, and after a check that reports a downloaded update.
+- **Update support:** whether an update can arrive on this device (`IAppUpdater.IsSupported`). The value is `true` on Android when the Play Store is installed and turned on, always `true` on iOS and Mac Catalyst, and `false` on Windows.
+- **Check for an update:** a button that asks Google Play or the App Store (`IAppUpdater.CheckForUpdateAsync`), and every member of the `AppUpdateInfo` that comes back. An error is shown as it is, with its `AppUpdateError` and its message.
+- **Immediate update:** a button that starts the update or resumes one that isn't finished (`IAppUpdater.StartUpdateAsync`). It is on while the last check allows an immediate update. On iOS and Mac Catalyst it opens the page of the app in the App Store. The page also shows how the call ended: completed, canceled or with an error.
+- **Flexible update:** a button that downloads the update or joins its download (`IAppUpdater.DownloadUpdateAsync`), a progress bar, and a button that installs the downloaded update (`IAppUpdater.InstallUpdateAsync`). The download button follows the last check. The install button is on after a download, and after a check that reports a downloaded update. Both stay off on iOS and Mac Catalyst, because the App Store has no flexible update.
 - **API:** the calls the app makes and what they return on this device: the injected `IAppUpdater`, the static `AppUpdater.Default`, and a check that both return the same instance.
 - **Device:** platform, OS version, model, idiom and whether it runs on a physical device or an emulator/simulator.
 
@@ -65,6 +65,8 @@ dotnet run --project samples/Mauimazing.AppUpdate.Sample -f net10.0-windows10.0.
 
 ## See an update of your own app
 
+### Google Play
+
 Google Play answers for an app that it knows: the same application ID, the same signing key, and a Google Account on the device that has installed the app from Google Play. Build the sample with the ID and the key of an app of yours, and with a version code lower than the one in Google Play. Without a newer version there, the check still ends with `AppNotFound`, because the Play Store didn't install the sample.
 
 ```shell
@@ -84,6 +86,24 @@ Set the environment variables `KEYSTORE_PASSWORD` and `KEY_PASSWORD` first. Unin
 This works only if you have the key that signs the app on the device. With Play App Signing, that can be a key that Google holds. In that case use internal app sharing: build the sample twice with your ID and two version codes, upload both, install the lower one through its link, and open the link of the higher one without installing it. [Test updates](https://mauimazing.com/docs/plugins/app-update/test-updates) has the steps.
 
 An update replaces the sample with the version from Google Play.
+
+### App Store
+
+The App Store answers for every build with the bundle ID of an app that is in the App Store. A signing key isn't needed for that. Build the sample with the bundle ID of your app and a version lower than the one in the App Store:
+
+```shell
+dotnet build samples/Mauimazing.AppUpdate.Sample -t:Run -f net10.0-ios \
+  -p:ApplicationId=com.example.yourapp \
+  -p:ApplicationDisplayVersion=1.0
+```
+
+For the Mac, use `-f net10.0-maccatalyst`. Your app needs an entry in the Mac App Store for that, because the check compares the Mac version there.
+
+- **Country:** the check searches the country that StoreKit reports. For a debug build that can be the US, whatever your region is. An app that isn't available there gives the error `AppNotFound`, and the message names the country.
+- **Delay:** Apple's lookup service caches its answers, so a new release can take a day to show up.
+- **Simulator:** the check works in the iOS Simulator. The start button gives the error `StoreUnavailable` there, because the simulator has no App Store app.
+
+On an iPhone, you also need the signing identity of the team that owns the bundle ID, and the sample takes the place of your own app.
 
 ## Troubleshooting
 

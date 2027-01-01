@@ -12,13 +12,21 @@ public enum AppUpdateError
 	Unknown = 0,
 
 	/// <summary>
-	/// The store doesn't know this app. The build didn't come from the store, for example because it is a debug build
-	/// or was installed from a file, or its application ID is wrong.
+	/// The store doesn't know this app, for example because the app isn't in the store, or because its application ID or
+	/// bundle ID is wrong.
 	/// </summary>
 	/// <remarks>
+	/// <para>
 	/// On Android, Google Play answers that there is no update when it doesn't know an app. The plugin reports this value
-	/// for that answer when the Play Store didn't install the app, so an app from another store gets it too. A user whose
-	/// Google Account has never installed the app from Google Play can also get this value.
+	/// for that answer when the Play Store didn't install the app. A debug build, an app that was installed from a file
+	/// and an app from another store get it too. A user whose Google Account has never installed the app from Google Play
+	/// can also get this value.
+	/// </para>
+	/// <para>
+	/// On iOS and Mac Catalyst, the App Store has no app with this bundle ID in the country of the user's App Store. On
+	/// Mac Catalyst, only an app in the Mac App Store counts. A debug build with the bundle ID of an app in the App Store
+	/// doesn't get this value.
+	/// </para>
 	/// </remarks>
 	AppNotFound = 1,
 
@@ -43,7 +51,8 @@ public enum AppUpdateError
 	/// </summary>
 	/// <remarks>
 	/// On Android, a missing network connection doesn't cause this value, because Google Play can then answer that there
-	/// is no update.
+	/// is no update. On iOS and Mac Catalyst, it does, and so does an App Store app that can't be opened. The iOS simulator
+	/// has no App Store app.
 	/// </remarks>
 	StoreUnavailable = 5,
 }

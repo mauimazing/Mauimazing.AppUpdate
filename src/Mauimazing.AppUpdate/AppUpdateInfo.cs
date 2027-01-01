@@ -10,6 +10,10 @@ namespace Mauimazing.AppUpdate;
 /// store again by themselves, so you never pass an answer back to the plugin.
 /// </para>
 /// <para>
+/// When <see cref="Status"/> is <see cref="AppUpdateStatus.UpToDate"/>, every other member is <see langword="null"/> or
+/// <see langword="false"/>.
+/// </para>
+/// <para>
 /// Your app can create an instance for its own tests, for example to return it from a fake <see cref="IAppUpdater"/>.
 /// </para>
 /// </remarks>
@@ -24,8 +28,8 @@ public sealed class AppUpdateInfo
 	/// Gets the version of the update, such as <c>2.1.0</c>, or <see langword="null"/> when the store doesn't tell it.
 	/// </summary>
 	/// <remarks>
-	/// Always <see langword="null"/> on Android, where Google Play tells the build alone. The value corresponds to
-	/// <c>AppInfo.Current.VersionString</c> of .NET MAUI.
+	/// On iOS and Mac Catalyst, the version in the App Store. Always <see langword="null"/> on Android, where Google Play
+	/// tells the build alone. The value corresponds to <c>AppInfo.Current.VersionString</c> of .NET MAUI.
 	/// </remarks>
 	public string? AvailableVersion { get; init; }
 
@@ -33,8 +37,8 @@ public sealed class AppUpdateInfo
 	/// Gets the build of the update, or <see langword="null"/> when the store doesn't tell it.
 	/// </summary>
 	/// <remarks>
-	/// On Android, the version code of the update. The value corresponds to <c>AppInfo.Current.BuildString</c> of
-	/// .NET MAUI.
+	/// On Android, the version code of the update. Always <see langword="null"/> on iOS and Mac Catalyst, where the App
+	/// Store tells the version alone. The value corresponds to <c>AppInfo.Current.BuildString</c> of .NET MAUI.
 	/// </remarks>
 	public string? AvailableBuild { get; init; }
 
@@ -42,7 +46,8 @@ public sealed class AppUpdateInfo
 	/// Gets for how many days the update has been available, or <see langword="null"/> when the store doesn't tell it.
 	/// </summary>
 	/// <remarks>
-	/// On Android, the days since the Play Store on this device learned about the update.
+	/// On Android, the days since the Play Store on this device learned about the update. On iOS and Mac Catalyst, the
+	/// full days since the release of the version in the App Store.
 	/// </remarks>
 	public int? DaysAvailable { get; init; }
 
@@ -53,7 +58,7 @@ public sealed class AppUpdateInfo
 	/// <remarks>
 	/// On Android, a value from 0, the default, to 5, the highest priority. You set it through the Google Play Developer
 	/// API when you roll out the release. Google Play tells it only while <see cref="Status"/> is
-	/// <see cref="AppUpdateStatus.Available"/>.
+	/// <see cref="AppUpdateStatus.Available"/>. Always <see langword="null"/> on iOS and Mac Catalyst.
 	/// </remarks>
 	public int? Priority { get; init; }
 
@@ -61,8 +66,8 @@ public sealed class AppUpdateInfo
 	/// Gets a value indicating whether you marked the update as mandatory in the store.
 	/// </summary>
 	/// <remarks>
-	/// Always <see langword="false"/> on Android, because Google Play has no such mark. The store doesn't enforce a
-	/// mandatory update, so your app decides what happens to an old version.
+	/// Always <see langword="false"/> on Android, iOS and Mac Catalyst, because Google Play and the App Store have no such
+	/// mark. The store doesn't enforce a mandatory update, so your app decides what happens to an old version.
 	/// </remarks>
 	public bool IsMandatory { get; init; }
 
@@ -72,7 +77,8 @@ public sealed class AppUpdateInfo
 	/// </summary>
 	/// <remarks>
 	/// On Android, Google Play decides whether it allows an immediate update, during which it covers the app until the
-	/// new version is installed.
+	/// new version is installed. On iOS and Mac Catalyst, <see langword="true"/> whenever an update is available, because
+	/// the call opens the page of the app in the App Store.
 	/// </remarks>
 	public bool IsImmediateAllowed { get; init; }
 
@@ -83,7 +89,8 @@ public sealed class AppUpdateInfo
 	/// </summary>
 	/// <remarks>
 	/// The value is about a new download. For an update that is already downloading or downloaded, look at
-	/// <see cref="Status"/>.
+	/// <see cref="Status"/>. Always <see langword="false"/> on iOS and Mac Catalyst, because the App Store has no flexible
+	/// update.
 	/// </remarks>
 	public bool IsFlexibleAllowed { get; init; }
 }

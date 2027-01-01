@@ -8,6 +8,8 @@ public sealed class MainViewModel : INotifyPropertyChanged
 {
 	private readonly IAppUpdater _appUpdater;
 
+	private readonly bool _isAppStore;
+
 	private AppUpdateInfo? _update;
 
 	private IReadOnlyList<ResultRow> _checkRows = [];
@@ -40,10 +42,12 @@ public sealed class MainViewModel : INotifyPropertyChanged
 
 		var device = DeviceInfo.Current;
 
+		_isAppStore = device.Platform == DevicePlatform.iOS || device.Platform == DevicePlatform.MacCatalyst;
+
 		IsSupported = appUpdater.IsSupported;
 		StatusGlyph = IsSupported ? "✓" : "✕";
 		StatusTitle = IsSupported ? "Store updates are supported" : "Store updates aren't supported";
-		StatusDetail = GetStatusDetail(IsSupported, device.Platform);
+		StatusDetail = GetStatusDetail(device.Platform);
 
 		InjectedResult = FormatBool(IsSupported);
 		StaticResult = FormatBool(AppUpdater.Default.IsSupported);
@@ -194,18 +198,6 @@ public sealed class MainViewModel : INotifyPropertyChanged
 			? $"✕ {nameof(AppUpdateException)}, {error}: {exception.Message}"
 			: $"✕ {exception.GetType().Name}: {exception.Message}";
 
-	private static string GetStatusDetail(bool isSupported, DevicePlatform platform)
-	{
-		if (platform == DevicePlatform.Android)
-		{
-			return isSupported
-				? "The Play Store is on this device, so Google Play can update the app."
-				: "The Play Store is missing or turned off, so no update can arrive.";
-		}
-
-		return "The plugin updates apps on Android only.";
-	}
-
 	private static List<ResultRow> CreateRows(AppUpdateInfo update) =>
 	[
 		new(nameof(AppUpdateInfo.Status), update.Status.ToString()),
@@ -219,6 +211,20 @@ public sealed class MainViewModel : INotifyPropertyChanged
 	];
 
 	private static string FormatNumber(int? value) => value?.ToString(CultureInfo.CurrentCulture) ?? "null";
+
+	private string GetStatusDetail(DevicePlatform platform)
+	{
+		if (platform == DevicePlatform.Android)
+		{
+			return IsSupported
+				? "The Play Store is on this device, so Google Play can update the app."
+				: "The Play Store is missing or turned off, so no update can arrive.";
+		}
+
+		return _isAppStore
+			? "The App Store tells the app about a newer version, and you install it on the page of the app there."
+			: "The plugin updates apps on Android, iOS and Mac Catalyst only.";
+	}
 
 	private async Task CheckAsync()
 	{
@@ -244,12 +250,14 @@ public sealed class MainViewModel : INotifyPropertyChanged
 	private async Task StartAsync()
 	{
 		IsUpdating = true;
-		UpdateStatus = "The store runs the update…";
+		UpdateStatus = _isAppStore ? "Opening the App Store…" : "The store runs the update…";
 
 		try
 		{
 			await _appUpdater.StartUpdateAsync();
-			UpdateStatus = "✓ The store reported that the update went through.";
+			UpdateStatus = _isAppStore
+				? "✓ The App Store has opened. Tap Update there."
+				: "✓ The store reported that the update went through.";
 		}
 		catch (OperationCanceledException)
 		{
@@ -336,6 +344,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
 			{ Status: AppUpdateStatus.UpToDate } => "There is no update to start.",
 			{ IsImmediateAllowed: false } => "The store doesn't allow an immediate update right now.",
 			{ Status: AppUpdateStatus.InProgress } => "The update isn't finished. The store covers the app while it runs.",
+			_ when _isAppStore => "The page of the app opens in the App Store, where you tap Update.",
 			_ => "The store covers the app while it runs the update.",
 		};
 
@@ -360,6 +369,7 @@ public sealed class MainViewModel : INotifyPropertyChanged
 			{ Status: AppUpdateStatus.UpToDate } => "There is no update to download.",
 			{ Status: AppUpdateStatus.Downloaded } => "The update is downloaded and ready to install.",
 			{ Status: AppUpdateStatus.InProgress } => "The update isn't finished. If you started it with the download button, the button joins its download.",
+			_ when _isAppStore => "The App Store has no flexible update.",
 			{ IsFlexibleAllowed: false } => "The store doesn't allow a flexible update right now.",
 			_ => "The store downloads the update while you keep using the app.",
 		};

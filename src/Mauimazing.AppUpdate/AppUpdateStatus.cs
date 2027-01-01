@@ -9,7 +9,8 @@ public enum AppUpdateStatus
 	/// The store has no newer version of the app for this device.
 	/// </summary>
 	/// <remarks>
-	/// On Android, Google Play can give this answer without a network connection too.
+	/// On Android, Google Play can give this answer without a network connection too. On iOS and Mac Catalyst, the App
+	/// Store can have a newer version that needs a newer operating system than the device has.
 	/// </remarks>
 	UpToDate = 0,
 
@@ -19,7 +20,7 @@ public enum AppUpdateStatus
 	Available = 1,
 
 	/// <summary>
-	/// The app has started an update that isn't finished.
+	/// The app has started an update that isn't finished. Only Google Play gives this answer.
 	/// </summary>
 	/// <remarks>
 	/// When the user left the screen of an immediate update halfway,
@@ -31,7 +32,7 @@ public enum AppUpdateStatus
 
 	/// <summary>
 	/// The store has downloaded an update that isn't installed.
-	/// <see cref="IAppUpdater.InstallUpdateAsync(CancellationToken)"/> installs it.
+	/// <see cref="IAppUpdater.InstallUpdateAsync(CancellationToken)"/> installs it. Only Google Play gives this answer.
 	/// </summary>
 	Downloaded = 3,
 }

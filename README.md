@@ -4,19 +4,20 @@
 [![CI](https://github.com/mauimazing/Mauimazing.AppUpdate/actions/workflows/ci.yml/badge.svg)](https://github.com/mauimazing/Mauimazing.AppUpdate/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-MIT-blue)](https://github.com/mauimazing/Mauimazing.AppUpdate/blob/main/LICENSE)
 
-In-app updates for .NET MAUI on Android. `IAppUpdater` asks Google Play whether it has a newer version of your app, and runs the update without the user leaving the app for the Play Store.
+App updates for .NET MAUI on Android, iOS and Mac Catalyst. `IAppUpdater` asks Google Play or the App Store whether it has a newer version of your app. Google Play then runs the update without the user leaving the app, and on iOS and Mac Catalyst the plugin opens the page of your app in the App Store.
 Learn more at [mauimazing.com/docs/plugins/app-update](https://mauimazing.com/docs/plugins/app-update).
 
 [![Plugins for .NET MAUI. One API for Android, iOS, Mac Catalyst and Windows. Get started.](https://raw.githubusercontent.com/mauimazing/Mauimazing.AppUpdate/main/assets/readme-banner-lagoon.svg)](https://mauimazing.com/)
 
 ## Features
 
-- **Check for an update.** `CheckForUpdateAsync` asks Google Play and returns the build of the update, for how many days it has been available, and the priority that you gave the release.
-- **Immediate update.** `StartUpdateAsync` hands over to Google Play, which covers the app, installs the new version and restarts the app.
-- **Flexible update.** `DownloadUpdateAsync` downloads the update while the user keeps using the app and reports the progress. `InstallUpdateAsync` installs it at a moment that your app chooses.
-- **Resume an update.** The check reports an update that isn't finished or not installed. `StartUpdateAsync` resumes an immediate update, and `DownloadUpdateAsync` joins a running download.
+- **Check for an update.** `CheckForUpdateAsync` asks the store and returns for how many days the update has been available. Google Play also tells the build and the priority that you gave the release, and the App Store tells the version.
+- **Start an update.** `StartUpdateAsync` hands over to the store. On Android, Google Play runs an immediate update: it covers the app, installs the new version and restarts the app. On iOS and Mac Catalyst, the page of your app opens in the App Store, where the user taps Update.
+- **The right App Store entry.** The check searches the country of the user's App Store, compares the Mac version on Mac Catalyst, and leaves out a version that needs a newer operating system than the device has.
+- **Flexible update on Android.** `DownloadUpdateAsync` downloads the update while the user keeps using the app and reports the progress. `InstallUpdateAsync` installs it at a moment that your app chooses.
+- **Resume an update on Android.** The check reports an update that isn't finished or not installed. `StartUpdateAsync` resumes an immediate update, and `DownloadUpdateAsync` joins a running download.
 - **A declined update is a cancellation.** A user who declines gives an `OperationCanceledException`, like every other canceled operation in your app.
-- **Errors with a cause.** A build that didn't come from Google Play gives an `AppUpdateException` that says so, and so does a Play Store that doesn't answer.
+- **Errors with a cause.** An app that the store doesn't know gives an `AppUpdateException` that says so, and so does a store that doesn't answer.
 - **No UI and no policy.** Your app writes the update message and decides whether an old version may still run.
 - **No code in your activity.** The package brings its own manifest entry, so the Android project of your app needs no changes.
 - **Support detection.** `IsSupported` tells you whether an update can arrive on this device.
@@ -33,19 +34,19 @@ Learn more at [mauimazing.com/docs/plugins/app-update](https://mauimazing.com/do
 | ------ | --------- | ---------------------- | ------------ | ------------ | -------------------- |
 | 0.x    | 10        | 5.0 (API 21) and later | 15 and later | 15 and later | 10.0.17763 and later |
 
-Updates work on Android devices with the Play Store. On iOS, Mac Catalyst and Windows the package builds, and `IAppUpdater.IsSupported` is `false`.
+Updates work on Android devices with the Play Store, on iOS and on Mac Catalyst. The flexible update works on Android only, and on iOS and Mac Catalyst its two methods give a `FeatureNotSupportedException`. On Windows the package builds, and `IAppUpdater.IsSupported` is `false`.
 
 ## Demo
 
-The [`samples`](https://github.com/mauimazing/Mauimazing.AppUpdate/tree/main/samples) folder has a .NET MAUI app for Android, iOS, Mac Catalyst and Windows that asks Google Play for an update of itself, starts or downloads it and shows what the plugin detects on your device. The [sample README](https://github.com/mauimazing/Mauimazing.AppUpdate/blob/main/samples/README.md) explains how to run it on each platform.
+The [`samples`](https://github.com/mauimazing/Mauimazing.AppUpdate/tree/main/samples) folder has a .NET MAUI app for Android, iOS, Mac Catalyst and Windows that asks the store for an update of itself, starts or downloads it and shows what the plugin detects on your device. The [sample README](https://github.com/mauimazing/Mauimazing.AppUpdate/blob/main/samples/README.md) explains how to run it on each platform.
 
 ## Guides
 
 - [Installation](https://mauimazing.com/docs/plugins/app-update/installation), the package and the registration
-- [Check for updates](https://mauimazing.com/docs/plugins/app-update/check-for-updates), when to ask and what Google Play answers
-- [Install an immediate update](https://mauimazing.com/docs/plugins/app-update/install-an-immediate-update), the start, the restart and an update that the user left halfway
-- [Install a flexible update](https://mauimazing.com/docs/plugins/app-update/install-a-flexible-update), the download with its progress, the installation and an update that is still waiting
-- [Test updates](https://mauimazing.com/docs/plugins/app-update/test-updates), internal app sharing and what a test build needs
+- [Check for updates](https://mauimazing.com/docs/plugins/app-update/check-for-updates), when to ask and what each store answers
+- [Install an immediate update](https://mauimazing.com/docs/plugins/app-update/install-an-immediate-update), the start on each platform, the restart on Android and an update that the user left halfway
+- [Install a flexible update](https://mauimazing.com/docs/plugins/app-update/install-a-flexible-update), the download with its progress on Android, the installation and an update that is still waiting
+- [Test updates](https://mauimazing.com/docs/plugins/app-update/test-updates), internal app sharing at Google, a test build with the bundle ID of your app at Apple, and what each one needs
 
 ## Installation
 
@@ -67,7 +68,7 @@ builder
 
 ### Check for an update
 
-Inject `IAppUpdater` and ask Google Play once at each app start:
+Inject `IAppUpdater` and ask the store once at each app start:
 
 ```csharp
 public class UpdateViewModel(IAppUpdater appUpdater)
@@ -88,7 +89,7 @@ public class UpdateViewModel(IAppUpdater appUpdater)
         }
         catch (AppUpdateException)
         {
-            // The build didn't come from Google Play, or the Play Store doesn't answer.
+            // The store doesn't know the app or doesn't answer.
             return false;
         }
     }
@@ -97,9 +98,9 @@ public class UpdateViewModel(IAppUpdater appUpdater)
 
 The snippet offers an update that the user left halfway, an urgent one, and any other after a week. The limits of 4 and 7 are examples. The plugin shows nothing to the user, so the message is up to your app.
 
-### Start an immediate update
+### Start an update
 
-`StartUpdateAsync` asks Google Play again by itself and starts the update:
+`StartUpdateAsync` asks the store again by itself and hands over to it:
 
 ```csharp
 try
@@ -112,15 +113,17 @@ catch (OperationCanceledException)
 }
 catch (AppUpdateException exception)
 {
-    // exception.Error tells you why Google Play couldn't run the update.
+    // exception.Error tells you why the store couldn't run the update.
 }
 ```
 
-Google Play restarts the app on the new version, so the call usually doesn't return. Save the state of your app before it. When the user leaves the update halfway, the check reports `AppUpdateStatus.InProgress`, and the same call resumes it.
+On Android, Google Play restarts the app on the new version, so the call usually doesn't return. Save the state of your app before it. When the user leaves the update halfway, the check reports `AppUpdateStatus.InProgress`, and the same call resumes it.
+
+On iOS and Mac Catalyst, the call completes when the App Store has opened. The user still has to tap Update there.
 
 ### Download and install a flexible update
 
-`DownloadUpdateAsync` completes when the update is downloaded, and `InstallUpdateAsync` installs it:
+On Android, `DownloadUpdateAsync` completes when the update is downloaded, and `InstallUpdateAsync` installs it. The App Store has no flexible update, so offer it only while `AppUpdateInfo.IsFlexibleAllowed` is `true`:
 
 ```csharp
 try
